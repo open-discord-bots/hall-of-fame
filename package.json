@@ -1,0 +1,10 @@
+{
+    "scripts": {
+        "sponsors": "bun run ./scripts/createSponsors.ts",
+        "contributors": "bun run ./scripts/createContributors.ts"
+    },
+    "dependencies": {
+        "@types/bun": "^1.3.14",
+        "@types/node": "^25.9.1"
+    }
+}
