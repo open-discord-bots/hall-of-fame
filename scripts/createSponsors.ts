@@ -8,6 +8,11 @@ const sponsorData: {sponsors:Sponsor[],sections:Section[]} = JSON.parse(fs.readF
 const CORNER_RADIUS = 10
 const SPACE_MULTIPLIER = 1.2
 const SVG_WIDTH = 1000
+const COLORS: {name:string,color:string}[] = [
+    {name:"YELLOW",color:"#f8ba00"},
+    {name:"RED",color:"#ff3b3b"},
+    {name:"BLUE",color:"#1690ff"},
+]
 
 //TYPES
 interface Sponsor {
@@ -26,11 +31,15 @@ interface Section {
 
 
 //FUNCTIONS
+const pfpCache: Map<string,Buffer<ArrayBuffer>> = new Map()
 async function downloadPfpToBase64URL(url:string){
+    const cachedBuffer = pfpCache.get(url)
+    if (cachedBuffer) return "data:image/png;base64,"+cachedBuffer.toString("base64")
     const res = await fetch(url,{method:"GET"})
     if (!res.ok) return null
     const buffer = Buffer.from(await res.arrayBuffer())
     console.log("Downloaded picture URL:",url)
+    pfpCache.set(url,buffer)
     return "data:image/png;base64,"+buffer.toString("base64")
 }
 
@@ -98,10 +107,10 @@ async function generateSections(sections:Section[],sponsors:Sponsor[]){
     }
 
     finalHeight += 10
-    return {finalHeight,finalHtml}
+    return {sectionHeight:finalHeight,sectionsHtml:finalHtml}
 }
 
-function generateFinalHtml(sectionsHtml:string,sectionHeight:number){
+function generateFinalHtml(sectionsHtml:string,sectionHeight:number,color:string){
     return (`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${SVG_WIDTH} ${sectionHeight}" width="${SVG_WIDTH}" height="${sectionHeight}">
         <style>
         text {
@@ -118,14 +127,16 @@ function generateFinalHtml(sectionsHtml:string,sectionHeight:number){
         font-size: 20px;
         }
         </style>
-        <rect x="2" y="2" width="${SVG_WIDTH-4}" height="${sectionHeight-4}" rx="20" ry="20" style="fill:transparent;stroke:#f8ba00;stroke-width:3"></rect>
+        <rect x="2" y="2" width="${SVG_WIDTH-4}" height="${sectionHeight-4}" rx="20" ry="20" style="fill:transparent;stroke:${color};stroke-width:3"></rect>
         ${sectionsHtml}
     </svg>`)
 }
 
 //GENERATE SPONSORS SVG
 async function main(){
-    const {finalHeight,finalHtml} = await generateSections(sponsorData.sections,sponsorData.sponsors) 
-    fs.writeFileSync(path.join(process.cwd(),"./svg/SPONSORS.svg"),generateFinalHtml(finalHtml,finalHeight))
+    const {sectionHeight,sectionsHtml} = await generateSections(sponsorData.sections,sponsorData.sponsors)
+    for (const {name,color} of COLORS){
+        fs.writeFileSync(path.join(process.cwd(),"./svg/SPONSORS_"+name+".svg"),generateFinalHtml(sectionsHtml,sectionHeight,color))
+    }
 }
 main()
